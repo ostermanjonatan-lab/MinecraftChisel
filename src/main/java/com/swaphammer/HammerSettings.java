@@ -18,7 +18,7 @@ import java.util.Optional;
 public record HammerSettings(int shape, int radius, int fuzzy, Optional<ResourceLocation> target, List<Entry> mix, String palette) {
     public static final int SINGLE = 0, AREA = 1, LINE = 2, CONNECTED = 3;
     public static final int FUZZY_OFF = 0, FUZZY_SIMILAR = 1, FUZZY_MATERIAL = 2;
-    public static final int MAX_MIX = 14, MAX_WEIGHT = 20;
+    public static final int MAX_MIX = 7, MAX_WEIGHT = 20;
     public static final String[] SHAPES = {"single", "area", "line", "connected"};
     public static final String[] FUZZY = {"off", "similar", "material"};
 

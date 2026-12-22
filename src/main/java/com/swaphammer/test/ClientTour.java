@@ -107,7 +107,7 @@ public class ClientTour {
         }
         ItemStack hammer = new ItemStack(SwapHammer.NETHERITE.get());
         hammer.set(SwapHammer.SETTINGS.get(), new HammerSettings(HammerSettings.AREA, 6, HammerSettings.FUZZY_SIMILAR, Optional.empty(),
-                List.of(entry(Items.STONE, 4), entry(Items.STONE_BRICKS, 4), entry(Items.MOSS_BLOCK, 2), entry(Items.DIORITE, 1), entry(Items.BRICKS, 1), entry(Items.OAK_PLANKS, 1), entry(Items.TUFF, 1), entry(Items.GRANITE, 1), entry(Items.DEEPSLATE, 1)), "Old ruin"));
+                List.of(entry(Items.STONE, 4), entry(Items.STONE_BRICKS, 4), entry(Items.MOSS_BLOCK, 2), entry(Items.DIORITE, 1), entry(Items.BRICKS, 1), entry(Items.OAK_PLANKS, 1), entry(Items.TUFF, 1)), "Old ruin"));
         p.getInventory().clearContent();
         p.getInventory().selected = 0;
         p.setItemInHand(InteractionHand.MAIN_HAND, hammer);

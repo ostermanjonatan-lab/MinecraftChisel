@@ -30,10 +30,10 @@ Two of the material with a stick between them, over two sticks. Netherite is an 
 
 | Hammer | Material | Largest area | Blocks in the mix | Durability |
 | --- | --- | --- | --- | --- |
-| Wooden | Any planks | 3×3 | 2 | 59 |
-| Stone | Cobblestone, blackstone or cobbled deepslate | 5×5 | 3 | 131 |
-| Copper | Copper ingot | 5×5 | 5 | 190 |
-| Iron | Iron ingot | 7×7 | 7 | 250 |
-| Golden | Gold ingot | 5×5 | 7 | 32 |
-| Diamond | Diamond | 9×9 | 10 | 1561 |
-| Netherite | Diamond hammer, netherite ingot and upgrade template | 13×13 | 14 | 2031 |
+| Wooden | Any planks | 3×3 | 1 | 59 |
+| Stone | Cobblestone, blackstone or cobbled deepslate | 5×5 | 2 | 131 |
+| Copper | Copper ingot | 5×5 | 3 | 190 |
+| Iron | Iron ingot | 7×7 | 4 | 250 |
+| Golden | Gold ingot | 5×5 | 4 | 32 |
+| Diamond | Diamond | 9×9 | 5 | 1561 |
+| Netherite | Diamond hammer, netherite ingot and upgrade template | 13×13 | 7 | 2031 |

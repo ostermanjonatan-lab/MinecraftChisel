@@ -190,7 +190,7 @@ public class SwapTests {
             items[i] = new ItemStack(seven[i], 64);
         }
         HammerSettings s = settings(HammerSettings.AREA, 4, 0, mix).clamped(SwapHammer.NETHERITE.get());
-        int[] slots = {2, 3, 5, 7, 7, 7, 7};
+        int[] slots = {1, 2, 3, 4, 4, 5, 7};
         for (int i = 0; i < 7; i++) same(t, SwapHammer.ALL.get(i).getId().getPath(), slots[i], s.clamped(SwapHammer.ALL.get(i).get()).mix().size());
         same(t, "swapped", 81, swap(t, player(t, SwapHammer.NETHERITE.get(), s, items)));
         t.succeed();

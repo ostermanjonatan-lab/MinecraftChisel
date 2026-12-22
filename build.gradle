@@ -29,6 +29,11 @@ sourceSets.main.resources {
 repositories {
 }
 
+// The tests are for GitHub, not for players.
+tasks.named('jar') {
+    exclude 'com/swaphammer/test/**', 'data/swaphammer/structure/**'
+}
+
 base {
     archivesName = mod_id
 }
@@ -53,6 +58,9 @@ neoForge {
     runs {
         client {
             client()
+            // Set by GitHub to start a world and take screenshots of the menu.
+            systemProperty 'swaphammer.tour', providers.gradleProperty('tour').getOrElse('false')
+            programArguments.addAll '--width', '1280', '--height', '720'
             // Comma-separated list of namespaces to load gametests from. Empty = all namespaces.
             systemProperty 'neoforge.enabledGameTestNamespaces', project.mod_id
         }

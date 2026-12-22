@@ -7,6 +7,7 @@ import com.swaphammer.client.HammerScreen;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Screenshot;
 import net.minecraft.client.gui.screens.TitleScreen;
+import net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.server.level.ServerLevel;
@@ -72,12 +73,27 @@ public class ClientTour {
             case 275 -> shot("5-wooden-menu");
             case 280 -> mc.setScreen(null);
             case 285 -> mc.player.getInventory().selected = 0;
-            case 290 -> {
+            case 290 -> mc.getSingleplayerServer().execute(() -> mc.getSingleplayerServer().getPlayerList().getPlayers().getFirst().setGameMode(GameType.CREATIVE));
+            case 310 -> openCreativeTab(mc);
+            case 330 -> shot("6-creative-tab");
+            case 335 -> mc.setScreen(null);
+            case 340 -> {
                 System.out.println("TOUR DONE damage=" + mc.player.getMainHandItem().getDamageValue());
                 mc.stop();
             }
             default -> {}
         }
+    }
+
+    private static void openCreativeTab(Minecraft mc) {
+        try {
+            var selected = CreativeModeInventoryScreen.class.getDeclaredField("selectedTab");
+            selected.setAccessible(true);
+            selected.set(null, SwapHammer.TAB.get());
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException(e);
+        }
+        mc.setScreen(new CreativeModeInventoryScreen(mc.player, mc.player.connection.enabledFeatures(), false));
     }
 
     private static void click(int x, int y) {

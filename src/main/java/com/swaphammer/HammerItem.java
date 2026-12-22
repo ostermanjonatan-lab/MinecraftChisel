@@ -22,15 +22,21 @@ import net.minecraft.world.level.block.state.BlockState;
 import java.util.List;
 
 public class HammerItem extends TieredItem {
-    private final int maxRadius;
+    private final int maxRadius, mixSlots;
 
-    public HammerItem(Tier tier, int maxRadius, Properties properties) {
+    public HammerItem(Tier tier, int maxRadius, int mixSlots, Properties properties) {
         super(tier, properties);
         this.maxRadius = maxRadius;
+        this.mixSlots = mixSlots;
     }
 
     public int maxRadius() {
         return maxRadius;
+    }
+
+    /** How many different blocks this hammer can mix. */
+    public int mixSlots() {
+        return mixSlots;
     }
 
     public HammerSettings settings(ItemStack stack) {
@@ -81,6 +87,8 @@ public class HammerItem extends TieredItem {
         for (HammerSettings.Entry e : s.mix()) {
             lines.add(Component.literal(" " + Math.round(100F * e.weight() / s.totalWeight()) + "% ").append(e.asItem().getDescription()).withStyle(ChatFormatting.DARK_GRAY));
         }
+        int size = maxRadius * 2 + 1;
+        lines.add(Component.translatable("swaphammer.tooltip.limits", size + "×" + size, mixSlots).withStyle(ChatFormatting.BLUE));
         lines.add(Component.translatable("swaphammer.tooltip.pick").withStyle(ChatFormatting.BLUE));
     }
 

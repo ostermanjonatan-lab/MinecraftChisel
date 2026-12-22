@@ -33,22 +33,26 @@ import java.util.Optional;
 import java.util.Set;
 
 public class HammerScreen extends Screen {
-    private static final int W = 302, H = 202, TEXT = 0x404040, RED = 0x9C0000, WHITE = 0xFFFFFFFF;
+    private static final int W = 302, TEXT = 0x404040, RED = 0x9C0000, WHITE = 0xFFFFFFFF;
     private static final int LEFT = 8, RIGHT = 196, COL = 178, SIDE = 98;
-    private static final int SLOTS_Y = 68, GRID_Y = 118, HOTBAR_Y = 176, LIST_Y = 130, ROW = 16, ROWS = 4;
+    private static final int SLOTS_Y = 68, LIST_Y = 130, ROW = 16, PER_ROW = 7, MIX_ROW = 29;
     private static final int TARGET = -1;
     private static final ResourceLocation BUTTON = ResourceLocation.withDefaultNamespace("widget/button");
     private static final ResourceLocation BUTTON_LIT = ResourceLocation.withDefaultNamespace("widget/button_highlighted");
 
     private HammerItem hammer;
+    /** Hammers with more than one row of blocks get a taller menu. */
+    private int gridY, hotbarY, rows, panelH;
     private HammerSettings settings;
     private int x0, y0, selected, listScroll, confirm = -1;
     private String name;
     private Button save;
     private BlockHitResult hit;
 
-    private BlockState[] cells = new BlockState[81];
-    private final boolean[] marked = new boolean[81];
+    /** The preview is 9 by 9 blocks, or larger when the area is. */
+    private int side = 9;
+    private BlockState[] cells = new BlockState[0];
+    private boolean[] marked = new boolean[0];
     private int count;
 
     public HammerScreen() {
@@ -69,14 +73,18 @@ public class HammerScreen extends Screen {
             if (minecraft.hitResult instanceof BlockHitResult b && b.getType() == HitResult.Type.BLOCK) hit = b;
         }
         x0 = (width - W) / 2;
-        y0 = (height - H) / 2;
+        int extra = (hammer.mixSlots() - 1) / PER_ROW * MIX_ROW;
+        gridY = 118 + extra;
+        hotbarY = 176 + extra;
+        panelH = 202 + extra;
+        rows = 4 + extra / ROW;
+        y0 = (height - panelH) / 2;
         build();
         refresh();
     }
 
     private void change(HammerSettings next) {
-        settings = next;
-        SwapHammerClient.update(next);
+        settings = SwapHammerClient.update(next);
         refresh();
     }
 
@@ -135,13 +143,15 @@ public class HammerScreen extends Screen {
     private void refresh() {
         if (save != null) save.active = canSave();
         count = 0;
-        cells = new BlockState[81];
+        side = Math.max(9, settings.size());
+        cells = new BlockState[side * side];
+        marked = new boolean[side * side];
         if (hit == null) return;
         Direction[] axes = SwapLogic.axes(hit.getDirection(), minecraft.player);
         Set<BlockPos> set = SwapLogic.positions(minecraft.level, hit.getBlockPos(), hit.getDirection(), minecraft.player, settings, hammer);
         count = set.size();
-        for (int i = 0; i < 81; i++) {
-            BlockPos p = SwapLogic.at(hit.getBlockPos(), axes, i % 9 - 4, 4 - i / 9);
+        for (int i = 0; i < cells.length; i++) {
+            BlockPos p = SwapLogic.at(hit.getBlockPos(), axes, i % side - side / 2, side / 2 - i / side);
             cells[i] = minecraft.level.getBlockState(p);
             marked[i] = set.contains(p);
         }
@@ -157,11 +167,11 @@ public class HammerScreen extends Screen {
     @Override
     public void renderBackground(GuiGraphics g, int mouseX, int mouseY, float partial) {
         renderTransparentBackground(g);
-        panel(g, x0, y0, W, H);
+        panel(g, x0, y0, W, panelH);
         label(g, title, LEFT, 8, TEXT);
         label(g, Component.translatable("swaphammer.replace"), LEFT, 58, TEXT);
         label(g, Component.translatable("swaphammer.with"), LEFT + 48, 58, TEXT);
-        label(g, Component.translatable("swaphammer.inventory"), LEFT, 107, TEXT);
+        label(g, Component.translatable("swaphammer.inventory"), LEFT, gridY - 11, TEXT);
         label(g, Component.translatable("swaphammer.preview"), RIGHT, 8, TEXT);
         label(g, Component.translatable("swaphammer.palettes"), RIGHT, 102, TEXT);
 
@@ -170,22 +180,23 @@ public class HammerScreen extends Screen {
         if (settings.target().isEmpty()) label(g, Component.translatable("swaphammer.any"), LEFT, 89, TEXT);
         arrow(g, x0 + LEFT + 25, y0 + SLOTS_Y + 3);
         int total = settings.totalWeight();
-        for (int i = 0; i < HammerSettings.MAX_MIX; i++) {
-            int x = LEFT + 48 + i * 18;
-            slot(g, x, SLOTS_Y);
+        for (int i = 0; i < hammer.mixSlots(); i++) {
+            int x = mixX(i), y = mixY(i);
+            slot(g, x, y);
             if (i < settings.mix().size()) {
                 Entry e = settings.mix().get(i);
-                item(g, new ItemStack(e.asItem()), x, SLOTS_Y);
+                item(g, new ItemStack(e.asItem()), x, y);
                 String share = String.valueOf(Math.round(100F * e.weight() / total));
-                g.drawString(font, share, x0 + x + 9 - font.width(share) / 2, y0 + 89, TEXT, false);
+                g.drawString(font, share, x0 + x + 9 - font.width(share) / 2, y0 + y + 21, TEXT, false);
             }
         }
-        frame(g, selected == TARGET ? LEFT : LEFT + 48 + selected * 18, SLOTS_Y);
+        if (selected == TARGET) frame(g, LEFT, SLOTS_Y);
+        else if (selected < hammer.mixSlots()) frame(g, mixX(selected), mixY(selected));
 
-        for (int i = 0; i < 27; i++) slot(g, LEFT + i % 9 * 18, GRID_Y + i / 9 * 18);
-        for (int i = 0; i < 9; i++) slot(g, LEFT + i * 18, HOTBAR_Y);
-        for (int i = 0; i < 27; i++) stack(g, minecraft.player.getInventory().getItem(i + 9), LEFT + i % 9 * 18, GRID_Y + i / 9 * 18);
-        for (int i = 0; i < 9; i++) stack(g, minecraft.player.getInventory().getItem(i), LEFT + i * 18, HOTBAR_Y);
+        for (int i = 0; i < 27; i++) slot(g, LEFT + i % 9 * 18, gridY + i / 9 * 18);
+        for (int i = 0; i < 9; i++) slot(g, LEFT + i * 18, hotbarY);
+        for (int i = 0; i < 27; i++) stack(g, minecraft.player.getInventory().getItem(i + 9), LEFT + i % 9 * 18, gridY + i / 9 * 18);
+        for (int i = 0; i < 9; i++) stack(g, minecraft.player.getInventory().getItem(i), LEFT + i * 18, hotbarY);
 
         preview(g);
         palettes(g, mouseX, mouseY);
@@ -194,8 +205,8 @@ public class HammerScreen extends Screen {
     @Override
     public void render(GuiGraphics g, int mouseX, int mouseY, float partial) {
         super.render(g, mouseX, mouseY, partial);
-        int grid = cellAt(mouseX, mouseY, LEFT, GRID_Y, 9, 3), bar = cellAt(mouseX, mouseY, LEFT, HOTBAR_Y, 9, 1);
-        int mix = cellAt(mouseX, mouseY, LEFT + 48, SLOTS_Y, HammerSettings.MAX_MIX, 1);
+        int grid = cellAt(mouseX, mouseY, LEFT, gridY, 9, 3), bar = cellAt(mouseX, mouseY, LEFT, hotbarY, 9, 1);
+        int mix = mixAt(mouseX, mouseY);
         if (cellAt(mouseX, mouseY, LEFT, SLOTS_Y, 1, 1) == 0) {
             List<Component> lines = new ArrayList<>();
             lines.add(settings.target().isEmpty() ? Component.translatable("swaphammer.any.tip") : current(settings.target()).getDescription());
@@ -275,20 +286,21 @@ public class HammerScreen extends Screen {
     @SuppressWarnings("deprecation")
     private void preview(GuiGraphics g) {
         inset(g, RIGHT, 20, 56, 56);
-        for (int i = 0; i < 81; i++) {
+        int c = 54 / side, pad = 1 + (54 - c * side) / 2;
+        for (int i = 0; i < cells.length; i++) {
             BlockState state = cells[i];
             if (state == null || state.isAir()) continue;
-            int x = x0 + RIGHT + 1 + i % 9 * 6, y = y0 + 21 + i / 9 * 6;
+            int x = x0 + RIGHT + pad + i % side * c, y = y0 + 20 + pad + i / side * c;
             TextureAtlasSprite sprite = minecraft.getBlockRenderer().getBlockModelShaper().getParticleIcon(state);
-            g.blit(x, y, 0, 6, 6, sprite);
+            g.blit(x, y, 0, c, c, sprite);
         }
-        for (int i = 0; i < 81; i++) {
+        for (int i = 0; i < cells.length; i++) {
             if (!marked[i] || hit == null) continue;
-            int x = x0 + RIGHT + 1 + i % 9 * 6, y = y0 + 21 + i / 9 * 6;
-            if (i < 9 || !marked[i - 9]) g.fill(x, y, x + 6, y + 1, WHITE);
-            if (i > 71 || !marked[i + 9]) g.fill(x, y + 5, x + 6, y + 6, WHITE);
-            if (i % 9 == 0 || !marked[i - 1]) g.fill(x, y, x + 1, y + 6, WHITE);
-            if (i % 9 == 8 || !marked[i + 1]) g.fill(x + 5, y, x + 6, y + 6, WHITE);
+            int x = x0 + RIGHT + pad + i % side * c, y = y0 + 20 + pad + i / side * c;
+            if (i < side || !marked[i - side]) g.fill(x, y, x + c, y + 1, WHITE);
+            if (i >= cells.length - side || !marked[i + side]) g.fill(x, y + c - 1, x + c, y + c, WHITE);
+            if (i % side == 0 || !marked[i - 1]) g.fill(x, y, x + 1, y + c, WHITE);
+            if (i % side == side - 1 || !marked[i + 1]) g.fill(x + c - 1, y, x + c, y + c, WHITE);
         }
         if (hit == null) {
             g.drawWordWrap(font, Component.translatable("swaphammer.no_view"), x0 + RIGHT, y0 + 79, SIDE, TEXT);
@@ -320,8 +332,8 @@ public class HammerScreen extends Screen {
 
     private void palettes(GuiGraphics g, int mx, int my) {
         List<Palettes.Palette> all = Palettes.all();
-        listScroll = Math.clamp(listScroll, 0, Math.max(0, all.size() - ROWS));
-        for (int i = 0; i < ROWS && i + listScroll < all.size(); i++) {
+        listScroll = Math.clamp(listScroll, 0, Math.max(0, all.size() - rows));
+        for (int i = 0; i < rows && i + listScroll < all.size(); i++) {
             int at = i + listScroll, y = LIST_Y + i * ROW;
             Palettes.Palette p = all.get(at);
             if (at == confirm) {
@@ -351,6 +363,19 @@ public class HammerScreen extends Screen {
         return (int) (mx - x0 - x) / 18 + (int) (my - y0 - y) / 18 * columns;
     }
 
+    private static int mixX(int i) {
+        return LEFT + 48 + i % PER_ROW * 18;
+    }
+
+    private static int mixY(int i) {
+        return SLOTS_Y + i / PER_ROW * MIX_ROW;
+    }
+
+    private int mixAt(double mx, double my) {
+        for (int i = 0; i < hammer.mixSlots(); i++) if (over(mx, my, mixX(i), mixY(i), 18, 18)) return i;
+        return -1;
+    }
+
     private void put(Item item) {
         if (!SwapLogic.placeable(item)) return;
         if (selected == TARGET) {
@@ -366,7 +391,8 @@ public class HammerScreen extends Screen {
             }
         }
         if (selected < mix.size()) mix.set(selected, new Entry(Families.id(item), mix.get(selected).weight()));
-        else mix.add(new Entry(Families.id(item), 2));
+        else if (mix.size() < hammer.mixSlots()) mix.add(new Entry(Families.id(item), 2));
+        else return;
         change(settings.withMix(mix, ""));
     }
 
@@ -385,7 +411,7 @@ public class HammerScreen extends Screen {
             else refresh();
             return true;
         }
-        int i = cellAt(mx, my, LEFT + 48, SLOTS_Y, HammerSettings.MAX_MIX, 1);
+        int i = mixAt(mx, my);
         if (i >= 0) {
             boolean filled = i < settings.mix().size();
             if (button == 1 && filled) {
@@ -401,17 +427,17 @@ public class HammerScreen extends Screen {
             }
             return true;
         }
-        i = cellAt(mx, my, LEFT, GRID_Y, 9, 3);
+        i = cellAt(mx, my, LEFT, gridY, 9, 3);
         if (i >= 0) {
             put(minecraft.player.getInventory().getItem(i + 9).getItem());
             return true;
         }
-        i = cellAt(mx, my, LEFT, HOTBAR_Y, 9, 1);
+        i = cellAt(mx, my, LEFT, hotbarY, 9, 1);
         if (i >= 0) {
             put(minecraft.player.getInventory().getItem(i).getItem());
             return true;
         }
-        if (over(mx, my, RIGHT, LIST_Y, SIDE, ROW * ROWS)) {
+        if (over(mx, my, RIGHT, LIST_Y, SIDE, ROW * rows)) {
             int at = (int) (my - y0 - LIST_Y) / ROW + listScroll;
             if (at < Palettes.all().size()) palette(at, mx - x0 - RIGHT);
             return true;
@@ -438,12 +464,12 @@ public class HammerScreen extends Screen {
     @Override
     public boolean mouseScrolled(double mx, double my, double dx, double dy) {
         int step = dy > 0 ? 1 : -1;
-        int i = cellAt(mx, my, LEFT + 48, SLOTS_Y, HammerSettings.MAX_MIX, 1);
+        int i = mixAt(mx, my);
         if (i >= 0 && i < settings.mix().size()) {
             share(i, step);
             return true;
         }
-        if (over(mx, my, RIGHT, LIST_Y, SIDE, ROW * ROWS)) {
+        if (over(mx, my, RIGHT, LIST_Y, SIDE, ROW * rows)) {
             listScroll -= step;
             return true;
         }

@@ -61,16 +61,18 @@ public class SwapHammerClient {
         return mc.player == null ? ItemStack.EMPTY : Payloads.held(mc.player);
     }
 
-    /** Applies the change here at once and tells the server. */
-    static void update(HammerSettings settings) {
+    /** Applies the change here at once and tells the server. Returns what this hammer can actually hold. */
+    static HammerSettings update(HammerSettings settings) {
         ItemStack stack = held();
-        if (stack.isEmpty()) return;
+        if (!(stack.getItem() instanceof HammerItem hammer)) return settings;
+        settings = settings.clamped(hammer);
         stack.set(SwapHammer.SETTINGS.get(), settings);
         PacketDistributor.sendToServer(new Payloads.Settings(settings));
+        return settings;
     }
 
     private static void updateAndShow(HammerSettings settings) {
-        update(settings);
+        settings = update(settings);
         Minecraft.getInstance().player.displayClientMessage(HammerItem.describe(settings), true);
     }
 
@@ -119,6 +121,9 @@ public class SwapHammerClient {
 
     // ---- White outline around the blocks a click would change ----
 
+    private static Object outlineKey;
+    private static Set<BlockPos> outline = Set.of();
+
     private static void render(RenderLevelStageEvent event) {
         if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_TRANSLUCENT_BLOCKS) return;
         Minecraft mc = Minecraft.getInstance();
@@ -128,7 +133,13 @@ public class SwapHammerClient {
 
         Direction face = hit.getDirection();
         Direction[] axes = SwapLogic.axes(face, mc.player);
-        Set<BlockPos> set = SwapLogic.positions(mc.level, hit.getBlockPos(), face, mc.player, hammer.settings(stack), hammer);
+        // Large areas are looked up once per tick, not once per frame.
+        Object key = List.of(hit.getBlockPos(), face, axes[1], hammer.settings(stack), hammer, mc.level.getGameTime());
+        if (!key.equals(outlineKey)) {
+            outlineKey = key;
+            outline = SwapLogic.positions(mc.level, hit.getBlockPos(), face, mc.player, hammer.settings(stack), hammer);
+        }
+        Set<BlockPos> set = outline;
         if (set.isEmpty()) return;
 
         Vec3 cam = event.getCamera().getPosition();

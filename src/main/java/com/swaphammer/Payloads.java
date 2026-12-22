@@ -46,7 +46,7 @@ public final class Payloads {
         registrar.playToServer(Settings.TYPE, Settings.STREAM_CODEC, (payload, context) -> context.enqueueWork(() -> {
             ItemStack stack = held(context.player());
             if (stack.getItem() instanceof HammerItem hammer) {
-                stack.set(SwapHammer.SETTINGS.get(), payload.settings().clamped(hammer.maxRadius()));
+                stack.set(SwapHammer.SETTINGS.get(), payload.settings().clamped(hammer));
             }
         }));
         registrar.playToServer(Undo.TYPE, Undo.STREAM_CODEC, (payload, context) -> context.enqueueWork(() -> {

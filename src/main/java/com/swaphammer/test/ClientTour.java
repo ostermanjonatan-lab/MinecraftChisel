@@ -67,7 +67,12 @@ public class ClientTour {
                 if (mc.hitResult instanceof BlockHitResult hit) mc.gameMode.useItemOn(mc.player, InteractionHand.MAIN_HAND, hit);
             }
             case 250 -> shot("4-swapped");
-            case 270 -> {
+            case 255 -> mc.player.getInventory().selected = 7;
+            case 265 -> mc.setScreen(new HammerScreen());
+            case 275 -> shot("5-wooden-menu");
+            case 280 -> mc.setScreen(null);
+            case 285 -> mc.player.getInventory().selected = 0;
+            case 290 -> {
                 System.out.println("TOUR DONE damage=" + mc.player.getMainHandItem().getDamageValue());
                 mc.stop();
             }
@@ -100,15 +105,16 @@ public class ClientTour {
             int k = Math.floorMod(x * 7 + y * 5, 11);
             level.setBlockAndUpdate(feet.offset(x, y, 4), (k == 0 ? Blocks.MOSSY_COBBLESTONE : k == 1 ? Blocks.ANDESITE : Blocks.COBBLESTONE).defaultBlockState());
         }
-        ItemStack hammer = new ItemStack(SwapHammer.DIAMOND.get());
-        hammer.set(SwapHammer.SETTINGS.get(), new HammerSettings(HammerSettings.AREA, 2, HammerSettings.FUZZY_SIMILAR, Optional.empty(),
-                List.of(entry(Items.STONE, 4), entry(Items.STONE_BRICKS, 4), entry(Items.MOSS_BLOCK, 2), entry(Items.DIORITE, 1), entry(Items.BRICKS, 1), entry(Items.OAK_PLANKS, 1), entry(Items.TUFF, 1)), "Old ruin"));
+        ItemStack hammer = new ItemStack(SwapHammer.NETHERITE.get());
+        hammer.set(SwapHammer.SETTINGS.get(), new HammerSettings(HammerSettings.AREA, 6, HammerSettings.FUZZY_SIMILAR, Optional.empty(),
+                List.of(entry(Items.STONE, 4), entry(Items.STONE_BRICKS, 4), entry(Items.MOSS_BLOCK, 2), entry(Items.DIORITE, 1), entry(Items.BRICKS, 1), entry(Items.OAK_PLANKS, 1), entry(Items.TUFF, 1), entry(Items.GRANITE, 1), entry(Items.DEEPSLATE, 1)), "Old ruin"));
         p.getInventory().clearContent();
         p.getInventory().selected = 0;
         p.setItemInHand(InteractionHand.MAIN_HAND, hammer);
         for (Item i : List.of(Items.STONE, Items.STONE_BRICKS, Items.OAK_PLANKS, Items.DIORITE, Items.BRICKS)) p.getInventory().add(new ItemStack(i, 64));
         p.getInventory().add(new ItemStack(Items.MOSS_BLOCK, 2));
         for (int i = 0; i < SwapHammer.ALL.size(); i++) p.getInventory().setItem(9 + i, new ItemStack(SwapHammer.ALL.get(i).get()));
+        p.getInventory().setItem(7, new ItemStack(SwapHammer.WOODEN.get()));
         p.connection.teleport(feet.getX() + 0.5, feet.getY(), feet.getZ() + 0.5, 0, -10);
     }
 }

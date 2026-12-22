@@ -168,11 +168,11 @@ public class SwapTests {
 
     @GameTest(template = "empty")
     public static void smallHammersStaySmall(GameTestHelper t) {
-        int[] expected = {9, 9, 25, 25, 25, 49, 81};
+        int[] expected = {9, 25, 25, 49, 25, 81, 81};
         for (int i = 0; i < expected.length; i++) {
             wall(t, Blocks.DIRT.defaultBlockState());
             // Creative, so a wooden or golden hammer does not wear out halfway.
-            Player p = player(t, SwapHammer.ALL.get(i).get(), settings(HammerSettings.AREA, 4, 0, entry(Items.OAK_PLANKS)));
+            Player p = player(t, SwapHammer.ALL.get(i).get(), settings(HammerSettings.AREA, 6, 0, entry(Items.OAK_PLANKS)));
             p.getAbilities().instabuild = true;
             same(t, SwapHammer.ALL.get(i).getId().getPath(), expected[i], swap(t, p));
         }
@@ -180,7 +180,7 @@ public class SwapTests {
     }
 
     @GameTest(template = "empty")
-    public static void sevenBlocksInTheMix(GameTestHelper t) {
+    public static void betterHammersMixMoreBlocks(GameTestHelper t) {
         wall(t, Blocks.DIRT.defaultBlockState());
         Item[] seven = {Items.STONE, Items.ANDESITE, Items.DIORITE, Items.GRANITE, Items.BRICKS, Items.OAK_PLANKS, Items.COBBLESTONE};
         HammerSettings.Entry[] mix = new HammerSettings.Entry[7];
@@ -189,9 +189,20 @@ public class SwapTests {
             mix[i] = entry(seven[i]);
             items[i] = new ItemStack(seven[i], 64);
         }
-        HammerSettings s = settings(HammerSettings.AREA, 4, 0, mix).clamped(4);
-        same(t, "kept in the mix", 7, s.mix().size());
+        HammerSettings s = settings(HammerSettings.AREA, 4, 0, mix).clamped(SwapHammer.NETHERITE.get());
+        int[] slots = {2, 3, 5, 7, 7, 7, 7};
+        for (int i = 0; i < 7; i++) same(t, SwapHammer.ALL.get(i).getId().getPath(), slots[i], s.clamped(SwapHammer.ALL.get(i).get()).mix().size());
         same(t, "swapped", 81, swap(t, player(t, SwapHammer.NETHERITE.get(), s, items)));
+        t.succeed();
+    }
+
+    @GameTest(template = "empty")
+    public static void netheriteCoversThirteen(GameTestHelper t) {
+        for (int x = 0; x < 15; x++) for (int y = 0; y < 15; y++) t.setBlock(new BlockPos(x, y, 7), Blocks.DIRT);
+        ItemStack planks = new ItemStack(Items.OAK_PLANKS, 64);
+        Player p = player(t, SwapHammer.NETHERITE.get(), settings(HammerSettings.AREA, 6, 0, entry(Items.OAK_PLANKS)), planks, planks, planks);
+        same(t, "swapped", 169, SwapLogic.swap(t.getLevel(), p, p.getMainHandItem(), EquipmentSlot.MAINHAND, t.absolutePos(new BlockPos(7, 7, 7)), Direction.NORTH));
+        same(t, "planks left", 23, p.getInventory().countItem(Items.OAK_PLANKS));
         t.succeed();
     }
 

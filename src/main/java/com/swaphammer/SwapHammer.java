@@ -36,17 +36,17 @@ public class SwapHammer {
     /** Copper has no tools in 1.21.1. These are the numbers Minecraft later gave them, between stone and iron. */
     private static final Tier COPPER_TIER = new SimpleTier(BlockTags.INCORRECT_FOR_STONE_TOOL, 190, 5, 1, 13, () -> Ingredient.of(Items.COPPER_INGOT));
 
-    public static final DeferredItem<HammerItem> WOODEN = hammer("wooden", Tiers.WOOD, 1);
-    public static final DeferredItem<HammerItem> STONE = hammer("stone", Tiers.STONE, 1);
-    public static final DeferredItem<HammerItem> COPPER = hammer("copper", COPPER_TIER, 2);
-    public static final DeferredItem<HammerItem> IRON = hammer("iron", Tiers.IRON, 2);
-    public static final DeferredItem<HammerItem> GOLDEN = hammer("golden", Tiers.GOLD, 2);
-    public static final DeferredItem<HammerItem> DIAMOND = hammer("diamond", Tiers.DIAMOND, 3);
-    public static final DeferredItem<HammerItem> NETHERITE = hammer("netherite", Tiers.NETHERITE, 4);
+    public static final DeferredItem<HammerItem> WOODEN = hammer("wooden", Tiers.WOOD, 1, 2);
+    public static final DeferredItem<HammerItem> STONE = hammer("stone", Tiers.STONE, 2, 3);
+    public static final DeferredItem<HammerItem> COPPER = hammer("copper", COPPER_TIER, 2, 5);
+    public static final DeferredItem<HammerItem> IRON = hammer("iron", Tiers.IRON, 3, 7);
+    public static final DeferredItem<HammerItem> GOLDEN = hammer("golden", Tiers.GOLD, 2, 7);
+    public static final DeferredItem<HammerItem> DIAMOND = hammer("diamond", Tiers.DIAMOND, 4, 10);
+    public static final DeferredItem<HammerItem> NETHERITE = hammer("netherite", Tiers.NETHERITE, 6, 14);
     public static final List<DeferredItem<HammerItem>> ALL = List.of(WOODEN, STONE, COPPER, IRON, GOLDEN, DIAMOND, NETHERITE);
 
-    private static DeferredItem<HammerItem> hammer(String material, Tier tier, int maxRadius) {
-        return ITEMS.register(material + "_swap_hammer", () -> new HammerItem(tier, maxRadius,
+    private static DeferredItem<HammerItem> hammer(String material, Tier tier, int maxRadius, int mixSlots) {
+        return ITEMS.register(material + "_swap_hammer", () -> new HammerItem(tier, maxRadius, mixSlots,
                 tier == Tiers.NETHERITE ? new Item.Properties().fireResistant() : new Item.Properties()));
     }
 

@@ -45,6 +45,7 @@
   "swaphammer.name": "Name",
   "swaphammer.save": "Save",
   "swaphammer.delete": "Delete?",
+  "swaphammer.tooltip.limits": "Up to %s, %s different blocks",
   "swaphammer.tooltip.pick": "Sneak and right-click a block to use it",
   "swaphammer.message.no_mix": "Sneak and right-click the block you want to place",
   "swaphammer.message.picked": "Swapping to %s",

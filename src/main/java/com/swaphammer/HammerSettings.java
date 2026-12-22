@@ -18,7 +18,7 @@ import java.util.Optional;
 public record HammerSettings(int shape, int radius, int fuzzy, Optional<ResourceLocation> target, List<Entry> mix, String palette) {
     public static final int SINGLE = 0, AREA = 1, LINE = 2, CONNECTED = 3;
     public static final int FUZZY_OFF = 0, FUZZY_SIMILAR = 1, FUZZY_MATERIAL = 2;
-    public static final int MAX_MIX = 7, MAX_WEIGHT = 20;
+    public static final int MAX_MIX = 14, MAX_WEIGHT = 20;
     public static final String[] SHAPES = {"single", "area", "line", "connected"};
     public static final String[] FUZZY = {"off", "similar", "material"};
 
@@ -71,12 +71,12 @@ public record HammerSettings(int shape, int radius, int fuzzy, Optional<Resource
     public HammerSettings withMix(List<Entry> v, String name) { return new HammerSettings(shape, radius, fuzzy, target, List.copyOf(v), name); }
 
     /** Never trust the client: keep every number inside what this hammer allows. */
-    public HammerSettings clamped(int maxRadius) {
+    public HammerSettings clamped(HammerItem hammer) {
         List<Entry> entries = new ArrayList<>();
         for (Entry e : mix) {
-            if (entries.size() < MAX_MIX) entries.add(new Entry(e.item(), Mth.clamp(e.weight(), 1, MAX_WEIGHT)));
+            if (entries.size() < hammer.mixSlots()) entries.add(new Entry(e.item(), Mth.clamp(e.weight(), 1, MAX_WEIGHT)));
         }
-        return new HammerSettings(shape, Mth.clamp(radius, 0, maxRadius), fuzzy, target,
+        return new HammerSettings(shape, Mth.clamp(radius, 0, hammer.maxRadius()), fuzzy, target,
                 List.copyOf(entries), palette.length() > 16 ? palette.substring(0, 16) : palette);
     }
 

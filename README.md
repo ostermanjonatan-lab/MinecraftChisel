@@ -20,6 +20,10 @@ Open the [download](../../tree/download) branch, download the .jar and put it in
 
 Keys can be changed under Controls. Durability per block is set in `config/swaphammer-common.toml`. Palettes are saved in `config/swaphammer-palettes.json`.
 
+## What you get back
+
+The same as when you mine the block. Grass gives dirt, stone gives cobblestone and glass breaks. Put Silk Touch on the hammer in an anvil to get the blocks themselves.
+
 ## Recipes
 
 Two of the material with a stick between them, over two sticks. Netherite is an upgrade of the diamond hammer in a smithing table.

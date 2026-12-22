@@ -2,6 +2,7 @@ package com.swaphammer;
 
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Holder;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.InteractionHand;
@@ -14,6 +15,8 @@ import net.minecraft.world.item.Tier;
 import net.minecraft.world.item.TieredItem;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.context.UseOnContext;
+import net.minecraft.world.item.enchantment.Enchantment;
+import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.level.block.state.BlockState;
 
 import java.util.List;
@@ -59,6 +62,11 @@ public class HammerItem extends TieredItem {
         }
         stack.set(SwapHammer.SETTINGS.get(), settings(stack).withMix(List.of(new HammerSettings.Entry(Families.id(item), 1)), ""));
         player.displayClientMessage(Component.translatable("swaphammer.message.picked", item.getDescription()), true);
+    }
+
+    @Override
+    public boolean supportsEnchantment(ItemStack stack, Holder<Enchantment> enchantment) {
+        return enchantment.is(Enchantments.SILK_TOUCH) || super.supportsEnchantment(stack, enchantment);
     }
 
     @Override

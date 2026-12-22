@@ -3,7 +3,6 @@ package com.swaphammer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundSource;
@@ -15,7 +14,6 @@ import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.SoundType;
@@ -197,12 +195,6 @@ public final class SwapLogic {
                 && !NeoForge.EVENT_BUS.post(new BlockEvent.BreakEvent(level, pos, state, player)).isCanceled();
     }
 
-    private static ItemStack silkTouch(ServerLevel level) {
-        ItemStack tool = new ItemStack(Items.NETHERITE_PICKAXE);
-        tool.enchant(level.registryAccess().lookupOrThrow(Registries.ENCHANTMENT).getOrThrow(Enchantments.SILK_TOUCH), 1);
-        return tool;
-    }
-
     /** Swaps as many blocks as the player can pay for and leaves the rest. Returns how many were swapped. */
     public static int swap(ServerLevel level, Player player, ItemStack hammerStack, EquipmentSlot slot, BlockPos hit, Direction face) {
         if (!(hammerStack.getItem() instanceof HammerItem hammer) || !player.mayBuild()) return 0;
@@ -211,7 +203,6 @@ public final class SwapLogic {
             player.displayClientMessage(Component.translatable("swaphammer.message.no_mix"), true);
             return 0;
         }
-        ItemStack silk = silkTouch(level);
         List<Change> changes = new ArrayList<>();
         SoundType sound = null;
         int missing = 0;
@@ -230,8 +221,9 @@ public final class SwapLogic {
                 missing++;
                 continue;
             }
+            // The same drops as when the block is mined: grass gives dirt, stone gives cobblestone, unless the hammer has Silk Touch.
             List<ItemStack> given = player.hasInfiniteMaterials() ? List.of()
-                    : Block.getDrops(before, level, pos, null, player, silk).stream().map(ItemStack::copy).toList();
+                    : Block.getDrops(before, level, pos, null, player, hammerStack).stream().map(ItemStack::copy).toList();
             level.setBlock(pos, after, Block.UPDATE_ALL);
             for (ItemStack g : given) player.getInventory().placeItemBackInInventory(g.copy());
             changes.add(new Change(pos.immutable(), before, after, taken, given));
@@ -249,7 +241,7 @@ public final class SwapLogic {
         return changes.size();
     }
 
-    /** Puts the latest swap back. The player hands back the old blocks and gets the new ones. Durability is not returned. */
+    /** Puts the latest swap back. The player hands back what the old blocks dropped and gets the new ones. Durability is not returned. */
     public static int undo(ServerLevel level, Player player) {
         Deque<Swap> history = HISTORY.get(player.getUUID());
         if (history == null || history.isEmpty()) {

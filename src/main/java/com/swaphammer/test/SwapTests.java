@@ -7,6 +7,7 @@ import com.swaphammer.SwapHammer;
 import com.swaphammer.SwapLogic;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.world.entity.EquipmentSlot;
@@ -14,6 +15,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -190,6 +192,29 @@ public class SwapTests {
         HammerSettings s = settings(HammerSettings.AREA, 4, 0, mix).clamped(4);
         same(t, "kept in the mix", 7, s.mix().size());
         same(t, "swapped", 81, swap(t, player(t, SwapHammer.NETHERITE.get(), s, items)));
+        t.succeed();
+    }
+
+    @GameTest(template = "empty")
+    public static void dropsLikeMining(GameTestHelper t) {
+        Block[] before = {Blocks.GRASS_BLOCK, Blocks.MYCELIUM, Blocks.PODZOL, Blocks.STONE, Blocks.DEEPSLATE, Blocks.GLASS};
+        Item[] mined = {Items.DIRT, Items.DIRT, Items.DIRT, Items.COBBLESTONE, Items.COBBLED_DEEPSLATE, null};
+        var silkTouch = t.getLevel().registryAccess().lookupOrThrow(Registries.ENCHANTMENT).getOrThrow(Enchantments.SILK_TOUCH);
+        for (int i = 0; i < before.length; i++) {
+            for (boolean silk : new boolean[]{false, true}) {
+                wall(t, before[i].defaultBlockState());
+                Player p = player(t, SwapHammer.IRON.get(), settings(HammerSettings.AREA, 1, 0, entry(Items.OAK_PLANKS)), new ItemStack(Items.OAK_PLANKS, 9));
+                if (silk) p.getMainHandItem().enchant(silkTouch, 1);
+                String what = before[i] + (silk ? " with" : " without") + " Silk Touch";
+                same(t, what, 9, swap(t, p));
+                Item item = before[i].asItem();
+                same(t, what + ", block itself", silk ? 9 : 0, p.getInventory().countItem(item));
+                if (mined[i] != null) same(t, what + ", mined drop", silk ? 0 : 9, p.getInventory().countItem(mined[i]));
+                SwapLogic.undo(t.getLevel(), p);
+                same(t, what + ", undone", 81, count(t, before[i]));
+            }
+        }
+        t.assertTrue(new ItemStack(SwapHammer.IRON.get()).supportsEnchantment(silkTouch), "Silk Touch should fit the hammer");
         t.succeed();
     }
 }

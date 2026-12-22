@@ -202,6 +202,25 @@ public class SwapTests {
         t.succeed();
     }
 
+    /** The same limits as a pickaxe of that material. Gold is as weak as wood, copper as strong as stone. */
+    @GameTest(template = "empty")
+    public static void sameLimitsAsAPickaxe(GameTestHelper t) {
+        // Lowest pickaxe that works: 0 wood, 1 stone, 2 iron, 3 diamond.
+        java.util.Map<Block, Integer> needs = java.util.Map.of(
+                Blocks.STONE, 0, Blocks.COAL_ORE, 0, Blocks.IRON_ORE, 1, Blocks.COPPER_BLOCK, 1, Blocks.GOLD_ORE, 2, Blocks.DIAMOND_BLOCK, 2,
+                Blocks.OBSIDIAN, 3, Blocks.CRYING_OBSIDIAN, 3, Blocks.ANCIENT_DEBRIS, 3, Blocks.NETHERITE_BLOCK, 3);
+        int[] level = {0, 1, 1, 2, 0, 3, 3};
+        for (int i = 0; i < level.length; i++) {
+            HammerItem hammer = SwapHammer.ALL.get(i).get();
+            for (var need : needs.entrySet()) {
+                wall(t, need.getKey().defaultBlockState());
+                Player p = player(t, hammer, settings(HammerSettings.AREA, 1, HammerSettings.FUZZY_MATERIAL, entry(Items.OAK_PLANKS)), new ItemStack(Items.OAK_PLANKS, 9));
+                same(t, SwapHammer.ALL.get(i).getId().getPath() + " on " + need.getKey(), level[i] >= need.getValue() ? 9 : 0, swap(t, p));
+            }
+        }
+        t.succeed();
+    }
+
     @GameTest(template = "empty")
     public static void dropsLikeMining(GameTestHelper t) {
         Block[] before = {Blocks.GRASS_BLOCK, Blocks.MYCELIUM, Blocks.PODZOL, Blocks.STONE, Blocks.DEEPSLATE, Blocks.GLASS};

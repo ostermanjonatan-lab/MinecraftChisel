@@ -26,7 +26,6 @@ import net.minecraft.world.level.levelgen.presets.WorldPresets;
 import net.minecraft.world.phys.BlockHitResult;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.ModList;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 
@@ -56,23 +55,20 @@ public class ClientTour {
         }
         if (mc.player == null || mc.level == null) return;
         tick++;
-        boolean chipped = ModList.get().isLoaded(Families.CHIPPED);
         switch (tick) {
             case 60 -> mc.getSingleplayerServer().execute(() -> prepare(mc.getSingleplayerServer().getPlayerList().getPlayers().getFirst()));
             case 140 -> shot("1-world");
             case 150 -> mc.setScreen(new HammerScreen());
             case 170 -> shot("2-menu");
-            case 175 -> click(8 + 60 + 20, 108);
-            case 190 -> shot("3-chipped");
-            case 195 -> click(196 + 90, 130 + 8);
-            case 205 -> shot("4-delete");
+            case 175 -> click(196 + 90, 130 + 8);
+            case 185 -> shot("3-delete");
             case 210 -> mc.setScreen(null);
             case 220 -> {
                 if (mc.hitResult instanceof BlockHitResult hit) mc.gameMode.useItemOn(mc.player, InteractionHand.MAIN_HAND, hit);
             }
-            case 250 -> shot("5-swapped");
+            case 250 -> shot("4-swapped");
             case 270 -> {
-                System.out.println("TOUR DONE chipped=" + chipped + " damage=" + mc.player.getMainHandItem().getDamageValue());
+                System.out.println("TOUR DONE damage=" + mc.player.getMainHandItem().getDamageValue());
                 mc.stop();
             }
             default -> {}
@@ -92,8 +88,8 @@ public class ClientTour {
         Screenshot.grab(mc.gameDirectory, name + ".png", mc.getMainRenderTarget(), m -> {});
     }
 
-    private static HammerSettings.Entry entry(Item item, int weight, boolean random) {
-        return new HammerSettings.Entry(Families.id(item), weight, random);
+    private static HammerSettings.Entry entry(Item item, int weight) {
+        return new HammerSettings.Entry(Families.id(item), weight);
     }
 
     private static void prepare(ServerPlayer p) {
@@ -106,12 +102,13 @@ public class ClientTour {
         }
         ItemStack hammer = new ItemStack(SwapHammer.DIAMOND.get());
         hammer.set(SwapHammer.SETTINGS.get(), new HammerSettings(HammerSettings.AREA, 2, HammerSettings.FUZZY_SIMILAR, Optional.empty(),
-                List.of(entry(Items.STONE, 5, ModList.get().isLoaded(Families.CHIPPED)), entry(Items.STONE_BRICKS, 3, false), entry(Items.MOSS_BLOCK, 2, false)), "Old ruin"));
+                List.of(entry(Items.STONE, 4), entry(Items.STONE_BRICKS, 4), entry(Items.MOSS_BLOCK, 2), entry(Items.DIORITE, 1), entry(Items.BRICKS, 1), entry(Items.OAK_PLANKS, 1), entry(Items.TUFF, 1)), "Old ruin"));
         p.getInventory().clearContent();
         p.getInventory().selected = 0;
         p.setItemInHand(InteractionHand.MAIN_HAND, hammer);
         for (Item i : List.of(Items.STONE, Items.STONE_BRICKS, Items.OAK_PLANKS, Items.DIORITE, Items.BRICKS)) p.getInventory().add(new ItemStack(i, 64));
         p.getInventory().add(new ItemStack(Items.MOSS_BLOCK, 2));
+        for (int i = 0; i < SwapHammer.ALL.size(); i++) p.getInventory().setItem(9 + i, new ItemStack(SwapHammer.ALL.get(i).get()));
         p.connection.teleport(feet.getX() + 0.5, feet.getY(), feet.getZ() + 0.5, 0, -10);
     }
 }

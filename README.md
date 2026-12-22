@@ -1,6 +1,6 @@
 # Swap Hammer
 
-NeoForge mod for Minecraft 1.21.1. A hammer that swaps blocks for others with one click. It runs on durability and works in survival. Chipped is supported but not required.
+NeoForge mod for Minecraft 1.21.1. A hammer that swaps blocks for others with one click. It runs on durability and works in survival.
 
 ## Get the mod
 
@@ -22,4 +22,14 @@ Keys can be changed under Controls. Durability per block is set in `config/swaph
 
 ## Recipes
 
-Two iron ingots or diamonds with a copper ingot between them, over two sticks. Upgrade diamond to netherite in a smithing table.
+Two of the material with a stick between them, over two sticks. Netherite is an upgrade of the diamond hammer in a smithing table.
+
+| Hammer | Material | Largest area | Durability |
+| --- | --- | --- | --- |
+| Wooden | Any planks | 3×3 | 59 |
+| Stone | Cobblestone, blackstone or cobbled deepslate | 3×3 | 131 |
+| Copper | Copper ingot | 5×5 | 190 |
+| Iron | Iron ingot | 5×5 | 250 |
+| Golden | Gold ingot | 5×5 | 32 |
+| Diamond | Diamond | 7×7 | 1561 |
+| Netherite | Diamond hammer, netherite ingot and upgrade template | 9×9 | 2031 |

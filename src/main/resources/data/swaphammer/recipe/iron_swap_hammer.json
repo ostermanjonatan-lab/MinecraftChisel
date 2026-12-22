@@ -2,16 +2,13 @@
   "type": "minecraft:crafting_shaped",
   "category": "equipment",
   "pattern": [
-    "MCM",
+    "MSM",
     " S ",
     " S "
   ],
   "key": {
     "M": {
       "item": "minecraft:iron_ingot"
-    },
-    "C": {
-      "item": "minecraft:copper_ingot"
     },
     "S": {
       "item": "minecraft:stick"

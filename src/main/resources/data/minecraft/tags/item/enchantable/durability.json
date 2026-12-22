@@ -1,6 +1,10 @@
 {
   "values": [
+    "swaphammer:wooden_swap_hammer",
+    "swaphammer:stone_swap_hammer",
+    "swaphammer:copper_swap_hammer",
     "swaphammer:iron_swap_hammer",
+    "swaphammer:golden_swap_hammer",
     "swaphammer:diamond_swap_hammer",
     "swaphammer:netherite_swap_hammer"
   ]

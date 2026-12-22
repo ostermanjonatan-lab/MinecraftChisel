@@ -19,7 +19,6 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.StairBlock;
 import net.minecraft.world.level.block.state.BlockState;
-import net.neoforged.fml.ModList;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
@@ -32,8 +31,8 @@ import java.util.Optional;
 public class SwapTests {
     private static final BlockPos MID = new BlockPos(5, 5, 5);
 
-    private static HammerSettings.Entry entry(Item item, boolean random) {
-        return new HammerSettings.Entry(Families.id(item), 1, random);
+    private static HammerSettings.Entry entry(Item item) {
+        return new HammerSettings.Entry(Families.id(item), 1);
     }
 
     private static HammerSettings settings(int shape, int radius, int fuzzy, HammerSettings.Entry... mix) {
@@ -72,7 +71,7 @@ public class SwapTests {
     @GameTest(template = "empty")
     public static void areaSwapsAndPays(GameTestHelper t) {
         wall(t, Blocks.COBBLESTONE.defaultBlockState());
-        Player p = player(t, SwapHammer.IRON.get(), settings(HammerSettings.AREA, 2, 0, entry(Items.STONE_BRICKS, false)), new ItemStack(Items.STONE_BRICKS, 40));
+        Player p = player(t, SwapHammer.IRON.get(), settings(HammerSettings.AREA, 2, 0, entry(Items.STONE_BRICKS)), new ItemStack(Items.STONE_BRICKS, 40));
         same(t, "swapped", 25, swap(t, p));
         same(t, "placed", 25, count(t, Blocks.STONE_BRICKS));
         same(t, "bricks left", 15, p.getInventory().countItem(Items.STONE_BRICKS));
@@ -88,7 +87,7 @@ public class SwapTests {
     @GameTest(template = "empty")
     public static void stopsWhenOutOfBlocks(GameTestHelper t) {
         wall(t, Blocks.COBBLESTONE.defaultBlockState());
-        Player p = player(t, SwapHammer.NETHERITE.get(), settings(HammerSettings.AREA, 4, 0, entry(Items.STONE_BRICKS, false)), new ItemStack(Items.STONE_BRICKS, 10));
+        Player p = player(t, SwapHammer.NETHERITE.get(), settings(HammerSettings.AREA, 4, 0, entry(Items.STONE_BRICKS)), new ItemStack(Items.STONE_BRICKS, 10));
         same(t, "swapped", 10, swap(t, p));
         same(t, "left", 71, count(t, Blocks.COBBLESTONE));
         t.succeed();
@@ -106,7 +105,7 @@ public class SwapTests {
                 t.setBlock(new BlockPos(x, 7, 5), Blocks.DIRT);
                 t.setBlock(new BlockPos(x, 4, 5), Blocks.DIRT);
             }
-            Player p = player(t, SwapHammer.DIAMOND.get(), settings(shapes[i], 3, 0, entry(Items.STONE_BRICKS, false)), bricks);
+            Player p = player(t, SwapHammer.DIAMOND.get(), settings(shapes[i], 3, 0, entry(Items.STONE_BRICKS)), bricks);
             same(t, "shape " + i, expected[i], swap(t, p));
         }
         t.succeed();
@@ -114,13 +113,13 @@ public class SwapTests {
 
     @GameTest(template = "empty")
     public static void fuzzyLevels(GameTestHelper t) {
-        int[] expected = {1, 1, 2, 3};
-        for (int fuzzy = 0; fuzzy < 4; fuzzy++) {
+        int[] expected = {1, 2, 3};
+        for (int fuzzy = 0; fuzzy < 3; fuzzy++) {
             wall(t, Blocks.DIRT.defaultBlockState());
             t.setBlock(MID, Blocks.COBBLESTONE);
             t.setBlock(MID.above(), Blocks.MOSSY_COBBLESTONE);
             t.setBlock(MID.below(), Blocks.ANDESITE);
-            Player p = player(t, SwapHammer.IRON.get(), settings(HammerSettings.AREA, 2, fuzzy, entry(Items.STONE_BRICKS, false)), new ItemStack(Items.STONE_BRICKS, 64));
+            Player p = player(t, SwapHammer.IRON.get(), settings(HammerSettings.AREA, 2, fuzzy, entry(Items.STONE_BRICKS)), new ItemStack(Items.STONE_BRICKS, 64));
             same(t, "fuzzy " + fuzzy, expected[fuzzy], swap(t, p));
         }
         t.succeed();
@@ -129,7 +128,7 @@ public class SwapTests {
     @GameTest(template = "empty")
     public static void keepsDirection(GameTestHelper t) {
         wall(t, Blocks.OAK_STAIRS.defaultBlockState().setValue(StairBlock.FACING, Direction.SOUTH));
-        Player p = player(t, SwapHammer.IRON.get(), settings(HammerSettings.SINGLE, 1, 0, entry(Items.SPRUCE_STAIRS, false)), new ItemStack(Items.SPRUCE_STAIRS, 1));
+        Player p = player(t, SwapHammer.IRON.get(), settings(HammerSettings.SINGLE, 1, 0, entry(Items.SPRUCE_STAIRS)), new ItemStack(Items.SPRUCE_STAIRS, 1));
         same(t, "swapped", 1, swap(t, p));
         t.assertBlockProperty(MID, StairBlock.FACING, Direction.SOUTH);
         t.succeed();
@@ -139,7 +138,7 @@ public class SwapTests {
     public static void leavesContainersAndHardBlocks(GameTestHelper t) {
         for (Block block : List.of(Blocks.CHEST, Blocks.BEDROCK, Blocks.OBSIDIAN)) {
             wall(t, block.defaultBlockState());
-            Player p = player(t, SwapHammer.IRON.get(), settings(HammerSettings.AREA, 2, 3, entry(Items.STONE_BRICKS, false)), new ItemStack(Items.STONE_BRICKS, 64));
+            Player p = player(t, SwapHammer.IRON.get(), settings(HammerSettings.AREA, 2, 2, entry(Items.STONE_BRICKS)), new ItemStack(Items.STONE_BRICKS, 64));
             same(t, block.toString(), 0, swap(t, p));
         }
         t.succeed();
@@ -148,7 +147,7 @@ public class SwapTests {
     @GameTest(template = "empty")
     public static void breaksWhenWornOut(GameTestHelper t) {
         wall(t, Blocks.COBBLESTONE.defaultBlockState());
-        Player p = player(t, SwapHammer.IRON.get(), settings(HammerSettings.AREA, 2, 0, entry(Items.STONE_BRICKS, false)), new ItemStack(Items.STONE_BRICKS, 64));
+        Player p = player(t, SwapHammer.IRON.get(), settings(HammerSettings.AREA, 2, 0, entry(Items.STONE_BRICKS)), new ItemStack(Items.STONE_BRICKS, 64));
         p.getMainHandItem().setDamageValue(p.getMainHandItem().getMaxDamage() - 5);
         same(t, "swapped before breaking", 5, swap(t, p));
         t.assertTrue(p.getMainHandItem().isEmpty(), "the hammer should be gone");
@@ -156,19 +155,41 @@ public class SwapTests {
     }
 
     @GameTest(template = "empty")
-    public static void chippedVariants(GameTestHelper t) {
-        if (!ModList.get().isLoaded(Families.CHIPPED)) {
-            t.succeed();
-            return;
+    public static void everyHammerHasARecipe(GameTestHelper t) {
+        for (var hammer : SwapHammer.ALL) {
+            boolean found = t.getLevel().getRecipeManager().getRecipes().stream()
+                    .anyMatch(r -> r.value().getResultItem(t.getLevel().registryAccess()).is(hammer.get()));
+            t.assertTrue(found, "no recipe for " + hammer.getId());
         }
-        t.assertTrue(Families.variants(Items.COBBLESTONE).size() > 20, "Chipped cobblestone variants not found");
-        wall(t, Blocks.COBBLESTONE.defaultBlockState());
-        Player p = player(t, SwapHammer.IRON.get(), settings(HammerSettings.AREA, 2, 1, entry(Items.STONE, true)), new ItemStack(Items.STONE, 64));
-        same(t, "random stone", 25, swap(t, p));
-        same(t, "paid with plain stone", 39, p.getInventory().countItem(Items.STONE));
-        // Fuzzy Chipped takes the whole mixed area in one go.
-        p = player(t, SwapHammer.IRON.get(), settings(HammerSettings.AREA, 2, 1, entry(Items.OAK_PLANKS, false)), new ItemStack(Items.OAK_PLANKS, 64));
-        same(t, "variants replaced", 25, swap(t, p));
+        t.succeed();
+    }
+
+    @GameTest(template = "empty")
+    public static void smallHammersStaySmall(GameTestHelper t) {
+        int[] expected = {9, 9, 25, 25, 25, 49, 81};
+        for (int i = 0; i < expected.length; i++) {
+            wall(t, Blocks.DIRT.defaultBlockState());
+            // Creative, so a wooden or golden hammer does not wear out halfway.
+            Player p = player(t, SwapHammer.ALL.get(i).get(), settings(HammerSettings.AREA, 4, 0, entry(Items.OAK_PLANKS)));
+            p.getAbilities().instabuild = true;
+            same(t, SwapHammer.ALL.get(i).getId().getPath(), expected[i], swap(t, p));
+        }
+        t.succeed();
+    }
+
+    @GameTest(template = "empty")
+    public static void sevenBlocksInTheMix(GameTestHelper t) {
+        wall(t, Blocks.DIRT.defaultBlockState());
+        Item[] seven = {Items.STONE, Items.ANDESITE, Items.DIORITE, Items.GRANITE, Items.BRICKS, Items.OAK_PLANKS, Items.COBBLESTONE};
+        HammerSettings.Entry[] mix = new HammerSettings.Entry[7];
+        ItemStack[] items = new ItemStack[7];
+        for (int i = 0; i < 7; i++) {
+            mix[i] = entry(seven[i]);
+            items[i] = new ItemStack(seven[i], 64);
+        }
+        HammerSettings s = settings(HammerSettings.AREA, 4, 0, mix).clamped(4);
+        same(t, "kept in the mix", 7, s.mix().size());
+        same(t, "swapped", 81, swap(t, player(t, SwapHammer.NETHERITE.get(), s, items)));
         t.succeed();
     }
 }

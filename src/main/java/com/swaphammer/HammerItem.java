@@ -57,7 +57,7 @@ public class HammerItem extends TieredItem {
             player.displayClientMessage(Component.translatable("swaphammer.message.cannot_use"), true);
             return;
         }
-        stack.set(SwapHammer.SETTINGS.get(), settings(stack).withMix(List.of(new HammerSettings.Entry(Families.id(item), 1, false)), ""));
+        stack.set(SwapHammer.SETTINGS.get(), settings(stack).withMix(List.of(new HammerSettings.Entry(Families.id(item), 1)), ""));
         player.displayClientMessage(Component.translatable("swaphammer.message.picked", item.getDescription()), true);
     }
 
@@ -71,8 +71,7 @@ public class HammerItem extends TieredItem {
         HammerSettings s = settings(stack);
         lines.add(describe(s).withStyle(ChatFormatting.GRAY));
         for (HammerSettings.Entry e : s.mix()) {
-            Component name = e.random() ? Component.translatable("swaphammer.random_of", e.asItem().getDescription()) : e.asItem().getDescription();
-            lines.add(Component.literal(" " + Math.round(100F * e.weight() / s.totalWeight()) + "% ").append(name).withStyle(ChatFormatting.DARK_GRAY));
+            lines.add(Component.literal(" " + Math.round(100F * e.weight() / s.totalWeight()) + "% ").append(e.asItem().getDescription()).withStyle(ChatFormatting.DARK_GRAY));
         }
         lines.add(Component.translatable("swaphammer.tooltip.pick").withStyle(ChatFormatting.BLUE));
     }

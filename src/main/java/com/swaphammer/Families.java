@@ -9,7 +9,6 @@ import net.minecraft.tags.ItemTags;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
-import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.FenceBlock;
 import net.minecraft.world.level.block.FenceGateBlock;
@@ -18,16 +17,8 @@ import net.minecraft.world.level.block.StairBlock;
 import net.minecraft.world.level.block.TrapDoorBlock;
 import net.minecraft.world.level.block.WallBlock;
 
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Optional;
-
-/**
- * Decides which blocks belong together. Chipped puts each block and its variants in one item tag,
- * for example chipped:cobblestone, so no dependency on Chipped is needed.
- */
+/** Decides which blocks belong together. */
 public final class Families {
-    public static final String CHIPPED = "chipped";
     private static final TagKey<Item> STONE = tag("materials/stone");
     private static final TagKey<Item> DIRT = tag("materials/dirt");
     private static final TagKey<Item> CONCRETE = tag("materials/concrete");
@@ -44,44 +35,8 @@ public final class Families {
         return BuiltInRegistries.ITEM.getKey(item);
     }
 
-    /** The Chipped tag this item is in, or empty. */
-    public static Optional<TagKey<Item>> chippedTag(Item item) {
-        Holder<Item> holder = BuiltInRegistries.ITEM.wrapAsHolder(item);
-        String path = id(item).getPath();
-        List<TagKey<Item>> tags = holder.tags().filter(t -> t.location().getNamespace().equals(CHIPPED)).toList();
-        for (TagKey<Item> t : tags) {
-            if (t.location().getPath().equals(path)) return Optional.of(t);
-        }
-        return tags.stream().min((a, b) -> a.location().compareTo(b.location()));
-    }
-
-    /** The block and all its Chipped variants, the plain block first. */
-    public static List<Item> variants(Item item) {
-        List<Item> out = new ArrayList<>();
-        Item base = base(item);
-        out.add(base);
-        chippedTag(item).ifPresent(t -> {
-            for (Holder<Item> h : BuiltInRegistries.ITEM.getTagOrEmpty(t)) {
-                if (h.value() != base && h.value() instanceof BlockItem) out.add(h.value());
-            }
-        });
-        return out;
-    }
-
-    /** The plain block a Chipped variant was made from. Any other block is its own base. */
-    public static Item base(Item item) {
-        Optional<TagKey<Item>> t = chippedTag(item);
-        if (t.isEmpty()) return item;
-        Optional<Item> plain = BuiltInRegistries.ITEM.getOptional(ResourceLocation.withDefaultNamespace(t.get().location().getPath()));
-        if (plain.isPresent() && plain.get() != Items.AIR) return plain.get();
-        for (Holder<Item> h : BuiltInRegistries.ITEM.getTagOrEmpty(t.get())) {
-            if (!id(h.value()).getNamespace().equals(CHIPPED)) return h.value();
-        }
-        return item;
-    }
-
     private static ResourceLocation similarKey(Item item) {
-        ResourceLocation id = id(base(item));
+        ResourceLocation id = id(item);
         String path = id.getPath();
         for (boolean again = true; again; ) {
             again = false;
@@ -97,10 +52,9 @@ public final class Families {
 
     @SuppressWarnings("deprecation")
     private static String materialKey(Item item) {
-        Item base = base(item);
-        if (!(base instanceof BlockItem blockItem)) return null;
+        if (!(item instanceof BlockItem blockItem)) return null;
         Block block = blockItem.getBlock();
-        Holder<Item> h = BuiltInRegistries.ITEM.wrapAsHolder(base);
+        Holder<Item> h = BuiltInRegistries.ITEM.wrapAsHolder(item);
         String kind = block.builtInRegistryHolder().is(BlockTags.MINEABLE_WITH_AXE) ? "wood" : "stone";
         if (block instanceof StairBlock) return kind + "_stairs";
         if (block instanceof SlabBlock) return kind + "_slab";
@@ -121,7 +75,6 @@ public final class Families {
 
     public static boolean matches(Item wanted, Item found, int fuzzy) {
         if (wanted == found) return true;
-        if (fuzzy >= HammerSettings.FUZZY_CHIPPED && base(wanted) == base(found)) return true;
         if (fuzzy >= HammerSettings.FUZZY_SIMILAR && similarKey(wanted).equals(similarKey(found))) return true;
         if (fuzzy >= HammerSettings.FUZZY_MATERIAL) {
             String key = materialKey(wanted);

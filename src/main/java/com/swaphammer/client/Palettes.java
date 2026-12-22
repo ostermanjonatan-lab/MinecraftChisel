@@ -40,7 +40,7 @@ public final class Palettes {
     }
 
     private static HammerSettings.Entry block(String id, int weight) {
-        return new HammerSettings.Entry(ResourceLocation.withDefaultNamespace(id), weight, false);
+        return new HammerSettings.Entry(ResourceLocation.withDefaultNamespace(id), weight);
     }
 
     private static void load() {

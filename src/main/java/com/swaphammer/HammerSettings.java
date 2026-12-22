@@ -17,23 +17,28 @@ import java.util.Optional;
 /** Everything the player has chosen on one hammer. Items are kept as ids so a removed mod never breaks the tool. */
 public record HammerSettings(int shape, int radius, int fuzzy, Optional<ResourceLocation> target, List<Entry> mix, String palette) {
     public static final int SINGLE = 0, AREA = 1, LINE = 2, CONNECTED = 3;
-    public static final int FUZZY_OFF = 0, FUZZY_CHIPPED = 1, FUZZY_SIMILAR = 2, FUZZY_MATERIAL = 3;
-    public static final int MAX_MIX = 5, MAX_WEIGHT = 20;
+    public static final int FUZZY_OFF = 0, FUZZY_SIMILAR = 1, FUZZY_MATERIAL = 2;
+    public static final int MAX_MIX = 7, MAX_WEIGHT = 20;
     public static final String[] SHAPES = {"single", "area", "line", "connected"};
-    public static final String[] FUZZY = {"off", "chipped", "similar", "material"};
+    public static final String[] FUZZY = {"off", "similar", "material"};
 
     public static final HammerSettings DEFAULT = new HammerSettings(SINGLE, 1, FUZZY_OFF, Optional.empty(), List.of(), "");
 
-    public record Entry(ResourceLocation item, int weight, boolean random) {
+    /** Hammers saved by an older version can hold a choice that no longer exists. */
+    public HammerSettings {
+        shape = Mth.clamp(shape, 0, SHAPES.length - 1);
+        fuzzy = Mth.clamp(fuzzy, 0, FUZZY.length - 1);
+        radius = Math.max(0, radius);
+    }
+
+    public record Entry(ResourceLocation item, int weight) {
         public static final Codec<Entry> CODEC = RecordCodecBuilder.create(i -> i.group(
                 ResourceLocation.CODEC.fieldOf("item").forGetter(Entry::item),
-                Codec.INT.optionalFieldOf("weight", 1).forGetter(Entry::weight),
-                Codec.BOOL.optionalFieldOf("random", false).forGetter(Entry::random)
+                Codec.INT.optionalFieldOf("weight", 1).forGetter(Entry::weight)
         ).apply(i, Entry::new));
         public static final StreamCodec<ByteBuf, Entry> STREAM_CODEC = StreamCodec.composite(
                 ResourceLocation.STREAM_CODEC, Entry::item,
                 ByteBufCodecs.VAR_INT, Entry::weight,
-                ByteBufCodecs.BOOL, Entry::random,
                 Entry::new);
 
         public Item asItem() {
@@ -69,9 +74,9 @@ public record HammerSettings(int shape, int radius, int fuzzy, Optional<Resource
     public HammerSettings clamped(int maxRadius) {
         List<Entry> entries = new ArrayList<>();
         for (Entry e : mix) {
-            if (entries.size() < MAX_MIX) entries.add(new Entry(e.item(), Mth.clamp(e.weight(), 1, MAX_WEIGHT), e.random()));
+            if (entries.size() < MAX_MIX) entries.add(new Entry(e.item(), Mth.clamp(e.weight(), 1, MAX_WEIGHT)));
         }
-        return new HammerSettings(Mth.clamp(shape, 0, 3), Mth.clamp(radius, 0, maxRadius), Mth.clamp(fuzzy, 0, 3), target,
+        return new HammerSettings(shape, Mth.clamp(radius, 0, maxRadius), fuzzy, target,
                 List.copyOf(entries), palette.length() > 16 ? palette.substring(0, 16) : palette);
     }
 

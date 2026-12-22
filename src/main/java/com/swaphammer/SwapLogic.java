@@ -28,7 +28,6 @@ import net.neoforged.neoforge.event.level.BlockEvent;
 
 import java.util.ArrayDeque;
 import java.util.ArrayList;
-import java.util.Collection;
 import java.util.Collections;
 import java.util.Deque;
 import java.util.HashMap;
@@ -121,7 +120,7 @@ public final class SwapLogic {
         if (!replaceable(level, pos, state, hammer)) return false;
         // Blocks already in the mix stay, so a second click only fills in what is left.
         for (HammerSettings.Entry e : s.mix()) {
-            if (!e.random() && e.asItem() == found) return false;
+            if (e.asItem() == found) return false;
         }
         BlockPos front = pos.relative(face);
         return !level.getBlockState(front).isSolidRender(level, front);
@@ -152,12 +151,6 @@ public final class SwapLogic {
 
     // ---- Items ----
 
-    /** Items that can pay for this block: itself first, then the plain block, as in a Chipped workbench. */
-    private static List<Item> payment(Item item) {
-        Item base = Families.base(item);
-        return base == item ? List.of(item) : List.of(item, base);
-    }
-
     private static int count(Inventory inv, Item item) {
         int n = 0;
         for (ItemStack stack : inv.items) if (stack.is(item)) n += stack.getCount();
@@ -165,42 +158,21 @@ public final class SwapLogic {
     }
 
     /** How many blocks of this kind the player can place right now. */
-    public static int available(Player player, HammerSettings.Entry entry) {
-        if (player.hasInfiniteMaterials()) return Integer.MAX_VALUE;
-        Collection<Item> items = entry.random() ? Families.variants(entry.asItem()) : payment(entry.asItem());
-        int n = 0;
-        for (Item item : new LinkedHashSet<>(items)) n += count(player.getInventory(), item);
-        return n;
+    public static int available(Player player, Item item) {
+        return player.hasInfiniteMaterials() ? Integer.MAX_VALUE : count(player.getInventory(), item);
     }
 
     private static List<ItemStack> take(Player player, Item item, int amount) {
         if (player.hasInfiniteMaterials()) return List.of();
-        Inventory inv = player.getInventory();
-        for (Item pay : payment(item)) {
-            if (count(inv, pay) < amount) continue;
-            int left = amount;
-            for (ItemStack stack : inv.items) {
-                if (left > 0 && stack.is(pay)) {
-                    int n = Math.min(left, stack.getCount());
-                    stack.shrink(n);
-                    left -= n;
-                }
-            }
-            inv.setChanged();
-            return List.of(new ItemStack(pay, amount));
-        }
-        return null;
+        List<ItemStack> price = List.of(new ItemStack(item, amount));
+        return removeItems(player, price) ? price : null;
     }
 
     private static Item pick(HammerSettings s, RandomSource random) {
         int roll = random.nextInt(Math.max(1, s.totalWeight()));
         for (HammerSettings.Entry e : s.mix()) {
             roll -= e.weight();
-            if (roll < 0) {
-                if (!e.random()) return e.asItem();
-                List<Item> all = Families.variants(e.asItem()).stream().filter(SwapLogic::placeable).toList();
-                return all.isEmpty() ? e.asItem() : all.get(random.nextInt(all.size()));
-            }
+            if (roll < 0) return e.asItem();
         }
         return Items.AIR;
     }
@@ -295,7 +267,7 @@ public final class SwapLogic {
         int done = 0;
         for (Change c : reversed) {
             if (!level.isLoaded(c.pos()) || !sameBlock(level.getBlockState(c.pos()), c.after())) continue;
-            if (!allowed(level, player, c.pos(), c.after()) || !handBack(player, c.given())) continue;
+            if (!allowed(level, player, c.pos(), c.after()) || !removeItems(player, c.given())) continue;
             level.setBlock(c.pos(), Block.updateFromNeighbourShapes(c.before(), level, c.pos()), Block.UPDATE_ALL);
             for (ItemStack t : c.taken()) player.getInventory().placeItemBackInInventory(t.copy());
             done++;
@@ -308,7 +280,7 @@ public final class SwapLogic {
         return now.is(placed.getBlock()) && itemsIn(now) == itemsIn(placed);
     }
 
-    private static boolean handBack(Player player, List<ItemStack> stacks) {
+    private static boolean removeItems(Player player, List<ItemStack> stacks) {
         if (player.hasInfiniteMaterials()) return true;
         for (ItemStack s : stacks) if (count(player.getInventory(), s.getItem()) < s.getCount()) return false;
         for (ItemStack s : stacks) {

@@ -231,7 +231,7 @@ public class HammerScreen extends Screen {
             if (i < settings.mix().size()) {
                 Entry e = settings.mix().get(i);
                 item(g, new ItemStack(e.asItem()), x, SLOTS_Y, e.random() ? "?" : null);
-                String share = Math.round(100F * e.weight() / total) + "%";
+                String share = String.valueOf(Math.round(100F * e.weight() / total));
                 g.drawString(font, share, x0 + x + 9 - font.width(share) / 2, y0 + 89, TEXT, false);
             }
         }

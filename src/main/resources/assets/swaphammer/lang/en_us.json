@@ -25,7 +25,7 @@
   "swaphammer.fuzzy.similar.tip": "Also mossy, cracked, chiseled and polished versions",
   "swaphammer.fuzzy.material.tip": "All stone, all planks, all wool and so on",
   "swaphammer.replace": "Replace",
-  "swaphammer.with": "With",
+  "swaphammer.with": "With (%)",
   "swaphammer.any": "Any",
   "swaphammer.any.tip": "Replaces the block you click",
   "swaphammer.target.tip": "Click, then pick a block. Right-click to clear",

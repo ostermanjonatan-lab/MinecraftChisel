@@ -8,7 +8,6 @@
   "item.swaphammer.netherite_swap_hammer": "Netherite Swap Hammer",
   "key.categories.swaphammer": "Swap Hammer",
   "key.swaphammer.menu": "Open menu",
-  "key.swaphammer.undo": "Undo last swap",
   "key.swaphammer.size": "Hold: scroll for size, click for shape",
   "key.swaphammer.palette": "Hold: scroll for palette",
   "swaphammer.title": "Swap Hammer",
@@ -49,8 +48,5 @@
   "swaphammer.message.no_mix": "Sneak and right-click the block you want to place",
   "swaphammer.message.picked": "Swapping to %s",
   "swaphammer.message.cannot_use": "This block cannot be used",
-  "swaphammer.message.missing": "%s blocks left, not enough items",
-  "swaphammer.message.no_undo": "Nothing to undo",
-  "swaphammer.message.undo_far": "Too far away to undo",
-  "swaphammer.message.undone": "Put back %s of %s blocks"
+  "swaphammer.message.missing": "%s blocks left, not enough items"
 }

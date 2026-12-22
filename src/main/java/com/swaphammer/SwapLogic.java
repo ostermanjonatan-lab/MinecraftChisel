@@ -26,21 +26,13 @@ import net.neoforged.neoforge.event.level.BlockEvent;
 
 import java.util.ArrayDeque;
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.Deque;
-import java.util.HashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
-import java.util.Map;
 import java.util.Set;
-import java.util.UUID;
 
 /** Which blocks a click hits, and the swap itself. The client uses the first half for outlines and preview. */
 public final class SwapLogic {
-    private static final int UNDO_STEPS = 10;
-    private static final double UNDO_DISTANCE = 64;
-    private static final Map<UUID, Deque<Swap>> HISTORY = new HashMap<>();
-
     /** Direction, shape and water are carried over from the old block. Everything else is left at its default. */
     private static final List<Property<?>> KEEP = List.of(
             BlockStateProperties.AXIS, BlockStateProperties.HORIZONTAL_AXIS, BlockStateProperties.FACING,
@@ -49,10 +41,6 @@ public final class SwapLogic {
             BlockStateProperties.NORTH, BlockStateProperties.EAST, BlockStateProperties.SOUTH, BlockStateProperties.WEST,
             BlockStateProperties.UP, BlockStateProperties.DOWN, BlockStateProperties.NORTH_WALL, BlockStateProperties.EAST_WALL,
             BlockStateProperties.SOUTH_WALL, BlockStateProperties.WEST_WALL);
-
-    private record Change(BlockPos pos, BlockState before, BlockState after, List<ItemStack> taken, List<ItemStack> given) {}
-
-    private record Swap(ServerLevel level, List<Change> changes) {}
 
     private SwapLogic() {}
 
@@ -160,10 +148,17 @@ public final class SwapLogic {
         return player.hasInfiniteMaterials() ? Integer.MAX_VALUE : count(player.getInventory(), item);
     }
 
-    private static List<ItemStack> take(Player player, Item item, int amount) {
-        if (player.hasInfiniteMaterials()) return List.of();
-        List<ItemStack> price = List.of(new ItemStack(item, amount));
-        return removeItems(player, price) ? price : null;
+    private static boolean pay(Player player, Item item, int amount) {
+        if (player.hasInfiniteMaterials()) return true;
+        if (count(player.getInventory(), item) < amount) return false;
+        for (ItemStack stack : player.getInventory().items) {
+            if (amount > 0 && stack.is(item)) {
+                int n = Math.min(amount, stack.getCount());
+                stack.shrink(n);
+                amount -= n;
+            }
+        }
+        return true;
     }
 
     private static Item pick(HammerSettings s, RandomSource random) {
@@ -203,9 +198,8 @@ public final class SwapLogic {
             player.displayClientMessage(Component.translatable("swaphammer.message.no_mix"), true);
             return 0;
         }
-        List<Change> changes = new ArrayList<>();
         SoundType sound = null;
-        int missing = 0;
+        int swapped = 0, missing = 0;
         for (BlockPos pos : positions(level, hit, face, player, s, hammer)) {
             if (hammerStack.isEmpty()) break;
             BlockState before = level.getBlockState(pos);
@@ -216,79 +210,24 @@ public final class SwapLogic {
             after = Block.updateFromNeighbourShapes(after, level, pos);
             if (after.isAir() || !allowed(level, player, pos, before)) continue;
 
-            List<ItemStack> taken = take(player, item, itemsIn(after));
-            if (taken == null) {
+            if (!pay(player, item, itemsIn(after))) {
                 missing++;
                 continue;
             }
             // The same drops as when the block is mined: grass gives dirt, stone gives cobblestone, unless the hammer has Silk Touch.
             List<ItemStack> given = player.hasInfiniteMaterials() ? List.of()
-                    : Block.getDrops(before, level, pos, null, player, hammerStack).stream().map(ItemStack::copy).toList();
+                    : Block.getDrops(before, level, pos, null, player, hammerStack);
             level.setBlock(pos, after, Block.UPDATE_ALL);
-            for (ItemStack g : given) player.getInventory().placeItemBackInInventory(g.copy());
-            changes.add(new Change(pos.immutable(), before, after, taken, given));
+            for (ItemStack g : given) player.getInventory().placeItemBackInInventory(g);
+            swapped++;
             sound = after.getSoundType(level, pos, player);
             int cost = Config.DURABILITY_PER_BLOCK.get();
             if (cost > 0) hammerStack.hurtAndBreak(cost, player, slot);
         }
-        if (!changes.isEmpty()) {
-            Deque<Swap> history = HISTORY.computeIfAbsent(player.getUUID(), k -> new ArrayDeque<>());
-            history.push(new Swap(level, changes));
-            while (history.size() > UNDO_STEPS) history.removeLast();
+        if (swapped > 0) {
             level.playSound(null, hit, sound.getPlaceSound(), SoundSource.BLOCKS, (sound.getVolume() + 1) / 2, sound.getPitch() * 0.8F);
         }
         if (missing > 0) player.displayClientMessage(Component.translatable("swaphammer.message.missing", missing), true);
-        return changes.size();
-    }
-
-    /** Puts the latest swap back. The player hands back what the old blocks dropped and gets the new ones. Durability is not returned. */
-    public static int undo(ServerLevel level, Player player) {
-        Deque<Swap> history = HISTORY.get(player.getUUID());
-        if (history == null || history.isEmpty()) {
-            player.displayClientMessage(Component.translatable("swaphammer.message.no_undo"), true);
-            return 0;
-        }
-        Swap last = history.peek();
-        if (last.level() != level || player.distanceToSqr(last.changes().getFirst().pos().getCenter()) > UNDO_DISTANCE * UNDO_DISTANCE) {
-            player.displayClientMessage(Component.translatable("swaphammer.message.undo_far"), true);
-            return 0;
-        }
-        history.pop();
-        List<Change> reversed = new ArrayList<>(last.changes());
-        Collections.reverse(reversed);
-        int done = 0;
-        for (Change c : reversed) {
-            if (!level.isLoaded(c.pos()) || !sameBlock(level.getBlockState(c.pos()), c.after())) continue;
-            if (!allowed(level, player, c.pos(), c.after()) || !removeItems(player, c.given())) continue;
-            level.setBlock(c.pos(), Block.updateFromNeighbourShapes(c.before(), level, c.pos()), Block.UPDATE_ALL);
-            for (ItemStack t : c.taken()) player.getInventory().placeItemBackInInventory(t.copy());
-            done++;
-        }
-        player.displayClientMessage(Component.translatable("swaphammer.message.undone", done, last.changes().size()), true);
-        return done;
-    }
-
-    private static boolean sameBlock(BlockState now, BlockState placed) {
-        return now.is(placed.getBlock()) && itemsIn(now) == itemsIn(placed);
-    }
-
-    private static boolean removeItems(Player player, List<ItemStack> stacks) {
-        if (player.hasInfiniteMaterials()) return true;
-        for (ItemStack s : stacks) if (count(player.getInventory(), s.getItem()) < s.getCount()) return false;
-        for (ItemStack s : stacks) {
-            int left = s.getCount();
-            for (ItemStack in : player.getInventory().items) {
-                if (left > 0 && in.is(s.getItem())) {
-                    int n = Math.min(left, in.getCount());
-                    in.shrink(n);
-                    left -= n;
-                }
-            }
-        }
-        return true;
-    }
-
-    static void forget() {
-        HISTORY.clear();
+        return swapped;
     }
 }

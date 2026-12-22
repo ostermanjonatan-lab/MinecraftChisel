@@ -35,7 +35,6 @@ import java.util.Set;
 @Mod(value = SwapHammer.MODID, dist = Dist.CLIENT)
 public class SwapHammerClient {
     static final KeyMapping MENU = key("menu", GLFW.GLFW_KEY_R);
-    static final KeyMapping UNDO = key("undo", GLFW.GLFW_KEY_Z);
     static final KeyMapping SIZE = key("size", GLFW.GLFW_KEY_LEFT_ALT);
     static final KeyMapping PALETTE = key("palette", GLFW.GLFW_KEY_LEFT_CONTROL);
 
@@ -46,7 +45,6 @@ public class SwapHammerClient {
     public SwapHammerClient(IEventBus modBus) {
         modBus.addListener((RegisterKeyMappingsEvent event) -> {
             event.register(MENU);
-            event.register(UNDO);
             event.register(SIZE);
             event.register(PALETTE);
         });
@@ -86,7 +84,6 @@ public class SwapHammerClient {
     private static void tick(ClientTickEvent.Post event) {
         boolean has = !held().isEmpty();
         while (MENU.consumeClick()) if (has && Minecraft.getInstance().screen == null) Minecraft.getInstance().setScreen(new HammerScreen());
-        while (UNDO.consumeClick()) if (has) PacketDistributor.sendToServer(new Payloads.Undo());
     }
 
     private static void scroll(InputEvent.MouseScrollingEvent event) {

@@ -79,10 +79,6 @@ public class SwapTests {
         same(t, "bricks left", 15, p.getInventory().countItem(Items.STONE_BRICKS));
         same(t, "cobblestone returned", 25, p.getInventory().countItem(Items.COBBLESTONE));
         same(t, "wear", 25, p.getMainHandItem().getDamageValue());
-        SwapLogic.undo(t.getLevel(), p);
-        same(t, "undone", 81, count(t, Blocks.COBBLESTONE));
-        same(t, "bricks back", 40, p.getInventory().countItem(Items.STONE_BRICKS));
-        same(t, "cobblestone handed back", 0, p.getInventory().countItem(Items.COBBLESTONE));
         t.succeed();
     }
 
@@ -221,8 +217,6 @@ public class SwapTests {
                 Item item = before[i].asItem();
                 same(t, what + ", block itself", silk ? 9 : 0, p.getInventory().countItem(item));
                 if (mined[i] != null) same(t, what + ", mined drop", silk ? 0 : 9, p.getInventory().countItem(mined[i]));
-                SwapLogic.undo(t.getLevel(), p);
-                same(t, what + ", undone", 81, count(t, before[i]));
             }
         }
         t.assertTrue(new ItemStack(SwapHammer.IRON.get()).supportsEnchantment(silkTouch), "Silk Touch should fit the hammer");

@@ -13,7 +13,6 @@ Open the [download](../../tree/download) branch, download the .jar and put it in
 | Right-click | Swap |
 | Sneak + right-click | Use the clicked block as the new block |
 | R | Menu |
-| Z | Undo the last swap |
 | Alt + scroll | Size |
 | Alt + right-click | Shape |
 | Ctrl + scroll | Palette |

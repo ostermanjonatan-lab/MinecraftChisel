@@ -4,7 +4,7 @@ NeoForge mod for Minecraft 1.21.1. A hammer that swaps blocks for others with on
 
 ## Get the mod
 
-Open **Actions**, pick the latest green build and download **swap-hammer** at the bottom of the page. Unzip it and put the .jar in your `mods` folder.
+Open the [download](../../tree/download) branch, download the .jar and put it in your `mods` folder. GitHub rebuilds it after every change, once all tests have passed.
 
 ## Use
 

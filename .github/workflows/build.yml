@@ -1,5 +1,10 @@
 name: Build
-on: [push, workflow_dispatch]
+on:
+  push:
+    branches-ignore: [download]
+  workflow_dispatch:
+permissions:
+  contents: write
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -39,3 +44,10 @@ jobs:
         with:
           name: swap-hammer
           path: build/libs/*.jar
+      - name: Put the .jar and screenshots in the download branch
+        if: github.ref == 'refs/heads/main'
+        run: |
+          mkdir out && cp build/libs/*.jar out/ && cp -r run/screenshots out/screenshots
+          cd out && git init -q -b download && git add -A
+          git -c user.name=github-actions -c user.email=github-actions@users.noreply.github.com commit -qm "Build ${{ github.sha }}"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" download

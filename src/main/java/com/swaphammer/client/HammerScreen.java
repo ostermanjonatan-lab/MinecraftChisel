@@ -1,6 +1,5 @@
 package com.swaphammer.client;
 
-import com.swaphammer.Config;
 import com.swaphammer.Families;
 import com.swaphammer.HammerItem;
 import com.swaphammer.HammerSettings;
@@ -307,7 +306,6 @@ public class HammerScreen extends Screen {
             return;
         }
         label(g, Component.translatable(count == 1 ? "swaphammer.block" : "swaphammer.blocks", count), RIGHT, 79, TEXT);
-        label(g, Component.translatable("swaphammer.durability", count * Config.DURABILITY_PER_BLOCK.get()), RIGHT, 89, TEXT);
 
         int row = 0;
         for (Entry e : settings.mix()) {

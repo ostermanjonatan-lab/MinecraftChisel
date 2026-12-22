@@ -1,0 +1,87 @@
+package com.swaphammer;
+
+import net.minecraft.ChatFormatting;
+import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Tier;
+import net.minecraft.world.item.TieredItem;
+import net.minecraft.world.item.TooltipFlag;
+import net.minecraft.world.item.context.UseOnContext;
+import net.minecraft.world.level.block.state.BlockState;
+
+import java.util.List;
+
+public class HammerItem extends TieredItem {
+    private final int maxRadius;
+
+    public HammerItem(Tier tier, int maxRadius, Properties properties) {
+        super(tier, properties);
+        this.maxRadius = maxRadius;
+    }
+
+    public int maxRadius() {
+        return maxRadius;
+    }
+
+    public HammerSettings settings(ItemStack stack) {
+        return stack.getOrDefault(SwapHammer.SETTINGS.get(), HammerSettings.DEFAULT);
+    }
+
+    @Override
+    public InteractionResult useOn(UseOnContext context) {
+        Player player = context.getPlayer();
+        if (player == null) return InteractionResult.PASS;
+        if (!(context.getLevel() instanceof ServerLevel level)) return InteractionResult.SUCCESS;
+        BlockPos pos = context.getClickedPos();
+        ItemStack stack = context.getItemInHand();
+        if (player.isSecondaryUseActive()) {
+            pickBlock(level.getBlockState(pos), stack, player);
+        } else {
+            EquipmentSlot slot = context.getHand() == InteractionHand.MAIN_HAND ? EquipmentSlot.MAINHAND : EquipmentSlot.OFFHAND;
+            SwapLogic.swap(level, player, stack, slot, pos, context.getClickedFace());
+            player.getCooldowns().addCooldown(this, 4);
+        }
+        return InteractionResult.CONSUME;
+    }
+
+    private void pickBlock(BlockState state, ItemStack stack, Player player) {
+        Item item = state.getBlock().asItem();
+        if (!SwapLogic.placeable(item)) {
+            player.displayClientMessage(Component.translatable("swaphammer.message.cannot_use"), true);
+            return;
+        }
+        stack.set(SwapHammer.SETTINGS.get(), settings(stack).withMix(List.of(new HammerSettings.Entry(Families.id(item), 1, false)), ""));
+        player.displayClientMessage(Component.translatable("swaphammer.message.picked", item.getDescription()), true);
+    }
+
+    @Override
+    public boolean shouldCauseReequipAnimation(ItemStack oldStack, ItemStack newStack, boolean slotChanged) {
+        return slotChanged || !ItemStack.isSameItem(oldStack, newStack);
+    }
+
+    @Override
+    public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> lines, TooltipFlag flag) {
+        HammerSettings s = settings(stack);
+        lines.add(describe(s).withStyle(ChatFormatting.GRAY));
+        for (HammerSettings.Entry e : s.mix()) {
+            Component name = e.random() ? Component.translatable("swaphammer.random_of", e.asItem().getDescription()) : e.asItem().getDescription();
+            lines.add(Component.literal(" " + Math.round(100F * e.weight() / s.totalWeight()) + "% ").append(name).withStyle(ChatFormatting.DARK_GRAY));
+        }
+        lines.add(Component.translatable("swaphammer.tooltip.pick").withStyle(ChatFormatting.BLUE));
+    }
+
+    public static net.minecraft.network.chat.MutableComponent describe(HammerSettings s) {
+        var text = Component.translatable("swaphammer.shape." + HammerSettings.SHAPES[s.shape()]);
+        if (s.shape() == HammerSettings.LINE) text.append(" " + s.size());
+        else if (s.shape() != HammerSettings.SINGLE) text.append(" " + s.size() + "×" + s.size());
+        if (!s.palette().isEmpty()) text.append(", " + s.palette());
+        return text;
+    }
+}

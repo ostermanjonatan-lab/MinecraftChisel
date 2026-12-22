@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:item/handheld",
+  "textures": {
+    "layer0": "swaphammer:item/diamond_swap_hammer"
+  }
+}

@@ -1,0 +1,29 @@
+name: Build
+on: [push, workflow_dispatch]
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          java-version: '21'
+          distribution: temurin
+      - uses: gradle/actions/setup-gradle@v4
+      - run: chmod +x gradlew
+      - run: ./gradlew build
+      - name: Test without Chipped
+        run: ./gradlew runGameTestServer
+      - name: Test with Chipped
+        run: |
+          mkdir -p run/mods
+          for mod in chipped athena-ctm resourceful-lib; do
+            url=$(curl -sfG "https://api.modrinth.com/v2/project/$mod/version" --data-urlencode 'loaders=["neoforge"]' --data-urlencode 'game_versions=["1.21.1"]' | jq -r '[.[0].files[] | select(.primary)][0].url')
+            echo "$mod $url"
+            curl -sfL "$url" -o "run/mods/$mod.jar"
+          done
+          ./gradlew runGameTestServer
+      - uses: actions/upload-artifact@v4
+        with:
+          name: swap-hammer
+          path: build/libs/*.jar
